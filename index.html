@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For Priyanka: A New Beginning ✨</title>
+    
+    <!-- ফন্ট এবং লাইব্রেরি -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;600;700&family=Orbitron:wght@500;700&family=Great+Vibes&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* --- গ্লোবাল সেটআপ --- */
+        :root { --primary: #ff0055; --accent: #00ffea; --gold: #ffd700; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            background: #000; color: white; font-family: 'Hind Siliguri', sans-serif; 
+            overflow-x: hidden; height: 100vh; width: 100vw; margin: 0;
+        }
+
+        /* --- 3D ব্যাকগ্রাউন্ড --- */
+        #canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        
+        /* --- সিকিউরিটি স্ক্রিন (লগইন) --- */
+        #login-screen {
+            position: fixed; inset: 0; z-index: 100;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px; padding: 40px; width: 90%; max-width: 400px;
+            text-align: center; position: relative; overflow: hidden;
+            box-shadow: 0 0 50px rgba(255, 0, 85, 0.1);
+            transform-style: preserve-3d; transition: transform 0.2s;
+        }
+        
+        /* RGB বর্ডার এনিমেশন */
+        .glass-panel::before {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: conic-gradient(transparent, #ff0055, #00ffea, #ff0055, transparent);
+            animation: rotateBorder 4s linear infinite; z-index: -1;
+        }
+        .inner-bg { position: absolute; inset: 2px; background: #050505; border-radius: 18px; z-index: -1; }
+
+        .pass-input {
+            width: 100%; padding: 15px; margin: 20px 0;
+            background: rgba(255,255,255,0.05); border: 1px solid #333;
+            color: #ff0055; font-family: 'Orbitron'; font-size: 24px; text-align: center;
+            border-radius: 10px; outline: none; letter-spacing: 5px;
+            transition: 0.3s;
+        }
+        .pass-input:focus { border-color: #ff0055; box-shadow: 0 0 20px rgba(255, 0, 85, 0.3); }
+
+        .unlock-btn {
+            width: 100%; padding: 15px; border-radius: 50px; border: none;
+            background: linear-gradient(90deg, #ff0055, #ff4d4d);
+            color: white; font-family: 'Orbitron'; font-weight: bold; cursor: pointer;
+            box-shadow: 0 5px 20px rgba(255, 0, 85, 0.4); text-transform: uppercase;
+            transition: 0.3s;
+        }
+        .unlock-btn:hover { transform: scale(1.05); box-shadow: 0 0 30px #ff0055; }
+
+        /* --- মেইন কন্টেন্ট (মোটিভেশন) --- */
+        #main-content { display: none; padding: 20px; padding-bottom: 100px; position: relative; z-index: 10; }
+        
+        .hero-text {
+            font-family: 'Great Vibes', cursive; color: #ffd700;
+            text-shadow: 0 0 10px #ffd700; text-align: center;
+            font-size: 3rem; margin-bottom: 20px; opacity: 0; transform: translateY(30px);
+        }
+
+        .emotional-note {
+            background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px;
+            border-left: 4px solid #ff0055; margin-bottom: 40px;
+            font-size: 1.1rem; line-height: 1.6; color: #ddd;
+            opacity: 0; transform: translateY(30px);
+        }
+
+        /* 4 PROMISES CARDS */
+        .promise-card {
+            background: rgba(10, 10, 20, 0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px; padding: 30px; margin-bottom: 30px;
+            position: relative; overflow: hidden;
+            opacity: 0; transform: translateY(50px);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .promise-card:hover { 
+            transform: translateY(-5px) scale(1.02) !important; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-color: var(--card-color);
+        }
+        
+        .card-icon { font-size: 3rem; margin-bottom: 15px; display: block; }
+        .card-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; font-family: 'Cinzel'; }
+        .card-desc { font-size: 1rem; color: #ccc; line-height: 1.5; }
+
+        /* --- অ্যাডমিন প্যানেল --- */
+        #admin-panel {
+            display: none; position: fixed; inset: 0; background: #000; z-index: 200;
+            padding: 20px; overflow-y: auto; font-family: 'Courier New', monospace;
+        }
+        .log-item {
+            border-bottom: 1px solid #333; padding: 15px 0; color: #00ff00;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        /* Animations */
+        @keyframes rotateBorder { 100% { transform: rotate(360deg); } }
+        .shake { animation: shake 0.4s; border-color: red !important; }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-10px);} 75% {transform: translateX(10px);} }
+        
+        /* ইমোজি রেইন */
+        .emoji { position: fixed; top: -50px; animation: fall linear forwards; z-index: 5; pointer-events: none; }
+        @keyframes fall { to { transform: translateY(110vh); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- 3D Background Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- 1. Login / Security Screen -->
+    <section id="login-screen">
+        <div class="glass-panel" id="tilt-card">
+            <div class="inner-bg"></div>
+            <div style="font-size: 60px; margin-bottom: 10px;">🛡️</div>
+            <h2 style="font-family: 'Cinzel'; color: #fff; margin-bottom: 5px;">Secure Access</h2>
+            <p style="color: #888; font-size: 12px; margin-bottom: 20px;">Identity Verification Required</p>
+            
+            <input type="number" id="password" class="pass-input" placeholder="ENTER CODE" inputmode="numeric">
+            <button class="unlock-btn" onclick="verifyIdentity()">Unlock Future</button>
+            <p id="error-msg" style="color: #ff4444; margin-top: 15px; font-size: 13px; height: 20px;"></p>
+        </div>
+    </section>
+
+    <!-- 2. Main Motivation Content (Priyanka's View) -->
+    <section id="main-content">
+        <div class="max-w-3xl mx-auto">
+            
+            <!-- Hero Section -->
+            <div style="text-align: center; margin-top: 50px;">
+                <h1 class="hero-text">Dear Priyanka...</h1>
+                <div style="font-size: 80px; animation: pulse 2s infinite;">🦋</div>
+            </div>
+
+            <!-- Emotional Context -->
+            <div class="emotional-note">
+                <p>
+                    <strong>আমাদের গল্পটা এখানেই শেষ নয়, এখান থেকেই তোমার নতুন গল্পের শুরু।</strong><br><br>
+                    প্রিয়াঙ্কা, আমরা জানতাম এই দিনটা আসবে। দুজন দুজনকে ভালোবাসতাম, কিন্তু বাস্তবতা আলাদা। 
+                    আমি তোমাকে ভালোবাসি বলেই কোনোদিন তোমার ক্ষতি চাইনি, তোমাকে সম্মান করেছি। 
+                    শারীরিক সম্পর্ক ভালোবাসা নয়, মনের টানটাই আসল। আমি চাইনি তুমি কখনো ছোট হও।<br><br>
+                    আজ থেকে আমাদের পথ আলাদা। আমি তোমাকে আর পাব না, তুমিও আর আমাকে পাবে না। কিন্তু আমি চাই, তুমি এমনভাবে নিজেকে গড়ে তোলো 
+                    যেন পৃথিবী তোমাকে দেখে অবাক হয়। প্লিজ, নিজেকে শেষ কোরো না, নিজেকে গড়ো।
+                </p>
+            </div>
+
+            <h2 style="text-align:center; font-family:'Cinzel'; color:#00ffea; margin: 40px 0; font-size: 1.8rem;">The 4 Promises (আমার শেষ ইচ্ছে)</h2>
+
+            <!-- Card 1 -->
+            <div class="promise-card" style="--card-color: #ff0055; border-top: 3px solid #ff0055;">
+                <span class="card-icon">👑</span>
+                <h3 class="card-title" style="color: #ff0055;">১. চরিত্র ও ব্যবহার</h3>
+                <p class="card-desc">
+                    সবার চোখে 'সবচেয়ে ভালো মেয়ে' হয়ে থেকো। কারো সাথে ঝগড়া বা গন্ডগোল করবে না। 
+                    তোমার নম্রতাই তোমার পরিচয়। নিজেকে এমনভাবে প্রেজেন্ট করবে যেন সবাই তোমাকে সম্মান করে।
+                </p>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="promise-card" style="--card-color: #00ffea; border-top: 3px solid #00ffea;">
+                <span class="card-icon">📚</span>
+                <h3 class="card-title" style="color: #00ffea;">২. ক্লাস ১২ - একটি জেদ</h3>
+                <p class="card-desc">
+                    সামনেই ক্লাস ১২। এটাই তোমার জীবনের টার্নিং পয়েন্ট। তোমাকে কথা দিতে হবে—স্কুলের ইতিহাসে 
+                    সবচেয়ে বেশি নম্বর তুমিই পাবে। যখন পড়ার টেবিলে মন বসবে না, ভাববে—এই রেজাল্টটাই আমার দেওয়া শেষ চ্যালেঞ্জ। 
+                    সবাইকে দেখিয়ে দাও তুমি কি পারো।
+                </p>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="promise-card" style="--card-color: #ffd700; border-top: 3px solid #ffd700;">
+                <span class="card-icon">✨</span>
+                <h3 class="card-title" style="color: #ffd700;">৩. নিজের যত্ন ও সৌন্দর্য</h3>
+                <p class="card-desc">
+                    নিজের শরীরের যত্ন নিও। নিজেকে সুন্দর এবং আকর্ষণীয় করে তোলো—অন্য কারোর জন্য নয়, 
+                    নিজের কনফিডেন্সের জন্য। ডিপ্রেশনে নিজেকে নষ্ট করবে না। তুমি কুইন, কুইনের মতোই থাকবে।
+                </p>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="promise-card" style="--card-color: #bc13fe; border-top: 3px solid #bc13fe;">
+                <span class="card-icon">🛡️</span>
+                <h3 class="card-title" style="color: #bc13fe;">৪. বিশ্বাস ও সতর্কতা</h3>
+                <p class="card-desc">
+                    তুমি খুব সহজে মানুষকে বিশ্বাস করো, তাই ঠকো। আমার শেষ অনুরোধ—কাউকে অন্ধের মতো বিশ্বাস করো না। 
+                    পৃথিবীটা খুব কঠিন। নিজের মনের দরজাটা সবার জন্য খুলো না। শক্ত হও, যাতে কেউ আর তোমাকে ব্যবহার করতে না পারে।
+                </p>
+            </div>
+
+            <div style="text-align: center; margin-top: 50px; color: #888;">
+                <p>"ভালো থেকো। খুব ভালো। বিদায়..." ❤️</p>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 3. Admin Panel (Hidden) -->
+    <section id="admin-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #333; padding-bottom:15px; margin-bottom:20px;">
+            <h2 style="color:red; font-size:20px;">🕵️ SPY LOGS (Motivation)</h2>
+            <div>
+                <button onclick="location.reload()" style="background:#333; color:white; padding:5px 10px; border-radius:5px; margin-right:10px;">EXIT</button>
+                <button onclick="clearAllLogs()" style="background:red; color:white; padding:5px 10px; border-radius:5px;">CLEAR DATA</button>
+            </div>
+        </div>
+        <div id="logs-container">Loading logs...</div>
+    </section>
+
+    <!-- Script: Logic, Firebase, 3D -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyAY97_iFryUusBSTrJsBzSIFRnIovcA4LY",
+            authDomain: "my-photo-301f2.firebaseapp.com",
+            projectId: "my-photo-301f2",
+            storageBucket: "my-photo-301f2.firebasestorage.app",
+            messagingSenderId: "342830947438",
+            appId: "1:342830947438:web:c716ce7c1462733a451a7f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const logRef = collection(db, "priyanka_spy_pro"); // Same collection for unified tracking
+
+        // Passwords
+        const USER_PASS = "9163010881";
+        const ADMIN_PASS = "7602594913";
+
+        // --- Tracking Functions ---
+        function getDeviceName() {
+            const ua = navigator.userAgent;
+            if(ua.match(/Android/i)) {
+                if(ua.match(/Tecno/i)) return "Tecno Mobile";
+                if(ua.match(/Realme/i)) return "Realme Phone";
+                if(ua.match(/Samsung/i)) return "Samsung Galaxy";
+                if(ua.match(/Oppo/i)) return "Oppo Phone";
+                if(ua.match(/Vivo/i)) return "Vivo Phone";
+                return "Android Device";
+            } else if(ua.match(/iPhone/i)) return "iPhone";
+            return "PC/Laptop";
+        }
+
+        async function trackUser() {
+            try {
+                await addDoc(logRef, {
+                    model: getDeviceName(),
+                    fullUA: navigator.userAgent,
+                    time: serverTimestamp(),
+                    localTime: new Date().toLocaleString("bn-BD"),
+                    action: "Reading Motivation 📖"
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        // --- Admin Functions ---
+        window.fetchLogs = async function() {
+            const container = document.getElementById('logs-container');
+            container.innerHTML = "<p style='color:#666;'>Fetching data...</p>";
+            
+            try {
+                const q = query(logRef, orderBy("time", "desc"));
+                const snap = await getDocs(q);
+                
+                container.innerHTML = "";
+                if(snap.empty) { container.innerHTML = "No logs yet."; return; }
+
+                let count = 1;
+                snap.forEach(doc => {
+                    const data = doc.data();
+                    container.innerHTML += `
+                        <div class="log-item">
+                            <div>
+                                <strong style="font-size:14px; color:white;">${count++}. ${data.model}</strong><br>
+                                <span style="font-size:11px; color:#888;">${data.localTime}</span>
+                            </div>
+                            <div style="text-align:right;">
+                                <span style="color:${data.action.includes('Admin') ? 'red' : '#00ffea'}">${data.action}</span>
+                            </div>
+                        </div>`;
+                });
+            } catch(e) { container.innerHTML = "Error loading logs."; }
+        }
+
+        window.clearAllLogs = async function() {
+            if(confirm("Delete ALL history?")) {
+                const snap = await getDocs(logRef);
+                snap.forEach(doc => deleteDoc(doc.ref));
+                alert("Cleaned.");
+                window.fetchLogs();
+            }
+        }
+
+        // --- UI Logic ---
+        window.verifyIdentity = function() {
+            const input = document.getElementById('password');
+            const val = input.value;
+            const error = document.getElementById('error-msg');
+            const loginScreen = document.getElementById('login-screen');
+
+            if (val === USER_PASS) {
+                // User Success
+                trackUser();
+                fireworks();
+                startEmojiRain();
+                
+                // Animation Out
+                gsap.to(loginScreen, { opacity: 0, duration: 1, onComplete: () => {
+                    loginScreen.style.display = 'none';
+                    document.getElementById('main-content').style.display = 'block';
+                    animateContent();
+                }});
+
+            } else if (val === ADMIN_PASS) {
+                // Admin Success
+                loginScreen.style.display = 'none';
+                document.getElementById('admin-panel').style.display = 'block';
+                window.fetchLogs();
+            } else {
+                // Error
+                error.innerText = "ACCESS DENIED: Wrong Password";
+                input.classList.add('shake');
+                input.value = "";
+                setTimeout(() => input.classList.remove('shake'), 500);
+            }
+        }
+
+        function animateContent() {
+            const tl = gsap.timeline();
+            tl.to(".hero-text", { opacity: 1, y: 0, duration: 1 })
+              .to(".emotional-note", { opacity: 1, y: 0, duration: 1 }, "-=0.5")
+              .to(".promise-card", { opacity: 1, y: 0, duration: 0.8, stagger: 0.3 }, "-=0.5");
+        }
+
+        // --- Visual Effects ---
+        function fireworks() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) { return clearInterval(interval); }
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random(), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function startEmojiRain() {
+            const emojis = ['🦋', '✨', '🌹', '🎓', '👑'];
+            setInterval(() => {
+                const el = document.createElement('div');
+                el.classList.add('emoji');
+                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.fontSize = Math.random() * 20 + 20 + 'px';
+                el.style.animationDuration = Math.random() * 2 + 3 + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 5000);
+            }, 300);
+        }
+
+        // Enter Key Support
+        document.getElementById("password").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") window.verifyIdentity();
+        });
+
+        // 3D Tilt Effect on Card
+        document.addEventListener('mousemove', (e) => {
+            const card = document.getElementById('tilt-card');
+            if(window.innerWidth > 768 && card) {
+                const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
+                const yAxis = (window.innerHeight / 2 - e.pageY) / 25;
+                card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+            }
+        });
+
+        // --- Three.js Background (Stars) ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const geometry = new THREE.BufferGeometry();
+        const vertices = [];
+        for (let i = 0; i < 2000; i++) {
+            vertices.push((Math.random() - 0.5) * 2000);
+            vertices.push((Math.random() - 0.5) * 2000);
+            vertices.push((Math.random() - 0.5) * 2000);
+        }
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+        const material = new THREE.PointsMaterial({ color: 0xffffff, size: 2 });
+        const stars = new THREE.Points(geometry, material);
+        scene.add(stars);
+        camera.position.z = 1000;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            stars.rotation.x += 0.0005;
+            stars.rotation.y += 0.0005;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>
